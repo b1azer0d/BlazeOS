@@ -1,0 +1,3505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlazeOS v1.1 - Next-Gen Web OS</title>
+    <!-- Шрифты и иконки -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --accent-color: #00f0ff;
+            --accent-glow: rgba(0, 240, 255, 0.4);
+            --bg-glass: rgba(10, 12, 22, 0.8);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --win-header-bg: rgba(15, 18, 32, 0.95);
+            --system-blur: blur(25px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            outline: none;
+        }
+
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            background-color: #030307;
+            color: var(--text-main);
+        }
+
+        /* Живой фон */
+        .desktop-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 30%, #110c24 0%, #030308 100%);
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            transition: background 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            filter: brightness(0.9);
+        }
+
+        /* --- ЭКРАН БЛОКИРОВКИ --- */
+        #lock-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(5, 5, 10, 0.45), rgba(5, 5, 10, 0.75)), 
+                        radial-gradient(circle at center, #150f2e 0%, #020205 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 60px 20px;
+            backdrop-filter: var(--system-blur);
+            -webkit-backdrop-filter: var(--system-blur);
+            transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+        }
+
+        #lock-screen.unlocked {
+            transform: translateY(-100%);
+            pointer-events: none;
+        }
+
+        .lock-time-container {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .lock-time {
+            font-size: 110px;
+            font-weight: 300;
+            line-height: 1;
+            letter-spacing: -2px;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.15);
+        }
+
+        .lock-date {
+            font-size: 22px;
+            color: var(--accent-color);
+            margin-top: 15px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .lock-center-panel {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .lock-logo {
+            font-size: 52px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 30%, var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+        }
+
+        .unlock-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 15px 45px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .unlock-btn:hover {
+            background: var(--accent-color);
+            color: #000;
+            box-shadow: 0 0 25px var(--accent-glow);
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .developer-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s;
+        }
+
+        .developer-link:hover {
+            color: #fff;
+            border-color: var(--accent-color);
+            background: rgba(0, 240, 255, 0.05);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+        }
+
+        .developer-link i {
+            color: var(--accent-color);
+        }
+
+        /* --- РАБОЧИЙ СТОЛ --- */
+        .desktop-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .desktop-icons {
+            flex-grow: 1;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            grid-auto-rows: 110px;
+            gap: 20px;
+            align-content: start;
+            justify-items: center;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100px;
+            height: 105px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(5px);
+        }
+
+        .desktop-icon i {
+            font-size: 40px;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+            transition: transform 0.2s;
+        }
+
+        .desktop-icon:hover i {
+            transform: scale(1.08);
+        }
+
+        /* Цвета иконок */
+        .fc-blue { color: #3b82f6; }
+        .fc-yellow { color: #f59e0b; }
+        .fc-pink { color: #ec4899; }
+        .fc-green { color: #10b981; }
+        .fc-cyan { color: #06b6d4; }
+        .fc-orange { color: #f97316; }
+        .fc-purple { color: #a855f7; }
+        .fc-teal { color: #14b8a6; }
+
+        /* --- ОКНА ПРИЛОЖЕНИЙ (С РЕГУЛИРОВКОЙ РАЗМЕРОВ) --- */
+        .window {
+            position: absolute;
+            width: 680px;
+            height: 480px;
+            background: var(--bg-glass);
+            backdrop-filter: var(--system-blur);
+            -webkit-backdrop-filter: var(--system-blur);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .window.active {
+            box-shadow: 0 25px 70px rgba(0, 240, 255, 0.15);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+
+        .window-header {
+            height: 42px;
+            background: var(--win-header-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0;
+            cursor: move;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .window-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.5px;
+            margin-left: 15px;
+            pointer-events: none;
+        }
+
+        .window-controls-classic {
+            display: flex;
+            height: 100%;
+        }
+
+        .win-control-btn {
+            width: 46px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 14px;
+            transition: all 0.15s;
+        }
+
+        .win-control-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .win-control-btn.btn-close:hover {
+            background: #e81123 !important;
+            color: #fff !important;
+        }
+
+        .window-content {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+            color: var(--text-main);
+            position: relative;
+        }
+
+        /* Косая насечка ресайза в правом нижнем углу */
+        .win-resizer {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 15px;
+            height: 15px;
+            cursor: nwse-resize;
+            background: linear-gradient(135deg, transparent 50%, var(--text-muted) 50%);
+            z-index: 999;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .win-resizer:hover {
+            opacity: 1;
+        }
+
+        /* --- ПРОВОДНИК WINDOWS 11 STYLE --- */
+        .explorer-layout {
+            display: flex;
+            height: 100%;
+            margin: -20px;
+        }
+
+        .explorer-sidebar {
+            width: 200px;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid var(--border-glass);
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .sidebar-item.active {
+            border-left: 3px solid var(--accent-color);
+            background: rgba(0, 240, 255, 0.04);
+            font-weight: 500;
+        }
+
+        .explorer-main {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .explorer-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-glass);
+            padding-bottom: 12px;
+        }
+
+        .explorer-breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .explorer-breadcrumbs span.active {
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .upload-btn {
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            background: rgba(255,255,255,0.04);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--accent-color);
+        }
+
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .explorer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            flex-grow: 1;
+            align-content: start;
+            min-height: 200px;
+        }
+
+        .file-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 12px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+            position: relative;
+        }
+
+        .file-item:hover {
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(255,255,255,0.08);
+        }
+
+        .file-item i {
+            font-size: 34px;
+            margin-bottom: 8px;
+        }
+
+        /* --- БЛОКНОТ --- */
+        .notepad-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .notepad-menu {
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.25);
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .notepad-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .notepad-btn:hover {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+
+        .notepad-status {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .notepad-textarea {
+            width: 100%;
+            flex: 1;
+            background: transparent;
+            border: none;
+            resize: none;
+            color: #fff;
+            font-family: monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            outline: none;
+        }
+
+        /* --- УНИВЕРСАЛЬНЫЙ МЕДИАПЛЕЕР --- */
+        .player-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 15px;
+        }
+
+        .player-screen {
+            flex: 1;
+            background: #000;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid var(--border-glass);
+            position: relative;
+        }
+
+        .player-screen video, .player-screen img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .audio-wave-container {
+            display: none;
+            width: 80%;
+            height: 60px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+        }
+
+        .audio-bar {
+            flex: 1;
+            height: 5px;
+            background: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-glow);
+            border-radius: 3px;
+            transition: height 0.15s ease;
+        }
+
+        .player-controls {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .player-btn:hover {
+            color: var(--accent-color);
+        }
+
+        .player-progress-container {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .player-progress-bar {
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: 3px;
+            width: 0%;
+        }
+
+        .player-volume {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+        }
+
+        .player-volume input {
+            width: 80px;
+            cursor: pointer;
+        }
+
+        /* --- BLAZE PLAY MARKET --- */
+        .market-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .market-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .market-card:hover {
+            border-color: var(--accent-color);
+            background: rgba(0, 240, 255, 0.02);
+            transform: translateY(-2px);
+        }
+
+        .market-card i {
+            font-size: 44px;
+        }
+
+        .market-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .market-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            min-height: 32px;
+        }
+
+        .market-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .market-btn:hover {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        /* --- ИГРЫ --- */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-canvas {
+            background: #111;
+            border-radius: 8px;
+            border: 1px solid var(--border-glass);
+            cursor: pointer;
+        }
+
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 15, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        .game-score-board {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        /* Block Blast */
+        .bb-wrapper {
+            display: flex;
+            gap: 30px;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bb-board {
+            display: grid;
+            grid-template-columns: repeat(8, 38px);
+            grid-template-rows: repeat(8, 38px);
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.45);
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .bb-cell {
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            transition: background 0.1s;
+            cursor: pointer;
+        }
+
+        .bb-cell.filled {
+            background: var(--accent-color);
+            box-shadow: 0 0 12px var(--accent-glow), inset 0 0 8px rgba(255,255,255,0.4);
+        }
+
+        .bb-cell.preview-valid {
+            background: rgba(0, 240, 255, 0.25);
+        }
+
+        .bb-side {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .bb-score {
+            font-size: 22px;
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .bb-shapes {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bb-shape-preview {
+            display: grid;
+            gap: 3px;
+            padding: 8px;
+            border: 1px dashed var(--border-glass);
+            border-radius: 8px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.02);
+            transition: all 0.2s;
+        }
+
+        .bb-shape-preview.selected {
+            border-color: var(--accent-color);
+            background: rgba(0, 240, 255, 0.08);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+
+        /* Сапер (Minesweeper) */
+        .mines-grid {
+            display: grid;
+            gap: 2px;
+            background: rgba(0,0,0,0.4);
+            padding: 5px;
+            border-radius: 8px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .mines-cell {
+            width: 30px;
+            height: 30px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .mines-cell.revealed {
+            background: rgba(255,255,255,0.03);
+        }
+
+        .mines-cell.mine {
+            background: #e81123;
+        }
+
+        /* --- PAINT --- */
+        .paint-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 10px;
+        }
+
+        .paint-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0,0,0,0.25);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .paint-canvas {
+            flex-grow: 1;
+            background: #fff;
+            border-radius: 8px;
+            cursor: crosshair;
+        }
+
+        /* --- КАЛЬКУЛЯТОР --- */
+        .calc-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .calc-screen {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 24px;
+            text-align: right;
+            margin-bottom: 15px;
+            min-height: 60px;
+            word-wrap: break-word;
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .calc-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .calc-btn:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .calc-btn.action-btn {
+            background: rgba(0, 240, 255, 0.15);
+            color: var(--accent-color);
+            border-color: var(--accent-glow);
+        }
+
+        .calc-btn.action-btn:hover {
+            background: var(--accent-color);
+            color: #000;
+        }
+
+        /* --- ТЕРМИНАЛ --- */
+        .terminal-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #020205;
+            border-radius: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            padding: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .terminal-log {
+            flex-grow: 1;
+            overflow-y: auto;
+            color: #38bdf8;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .terminal-input-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 15px;
+            color: var(--accent-color);
+        }
+
+        .terminal-input-row input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 15px;
+            flex-grow: 1;
+        }
+
+        .matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+            opacity: 0.65;
+        }
+
+        /* --- ПАНЕЛЬ ЗАДАЧ (WINDOWS 11 STYLE) --- */
+        .taskbar {
+            height: 48px;
+            background: rgba(5, 7, 15, 0.85);
+            backdrop-filter: var(--system-blur);
+            -webkit-backdrop-filter: var(--system-blur);
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 999;
+            transition: all 0.3s;
+        }
+
+        .taskbar-bottom { bottom: 0; left: 0; width: 100%; }
+        .taskbar-top { top: 0; left: 0; width: 100%; border-top: none; border-bottom: 1px solid var(--border-glass); }
+        .taskbar-left { left: 0; top: 0; width: 64px; height: 100%; flex-direction: column; border-top: none; border-right: 1px solid var(--border-glass); padding: 15px 0; }
+        .taskbar-right { right: 0; top: 0; width: 64px; height: 100%; flex-direction: column; border-top: none; border-left: 1px solid var(--border-glass); padding: 15px 0; }
+
+        .start-btn {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-color), #4f46e5);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .start-btn i {
+            color: #000;
+            font-size: 18px;
+        }
+
+        .taskbar-apps {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            margin: 0 20px;
+        }
+
+        .taskbar-left .taskbar-apps, .taskbar-right .taskbar-apps {
+            flex-direction: column;
+            margin: 20px 0;
+        }
+
+        .task-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            position: relative;
+        }
+
+        .task-icon.active::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 12px;
+            height: 3px;
+            background: var(--accent-color);
+            border-radius: 2px;
+            box-shadow: 0 0 5px var(--accent-color);
+        }
+
+        .task-icon:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        .taskbar-tray {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 5px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .taskbar-tray:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .taskbar-left .taskbar-tray, .taskbar-right .taskbar-tray {
+            flex-direction: column;
+        }
+
+        .tray-clock {
+            font-weight: 600;
+        }
+
+        /* --- ВСПЛЫВАЮЩИЕ БЫСТРЫЕ НАСТРОЙКИ (WIN 11) --- */
+        .quick-settings-popup {
+            position: absolute;
+            bottom: 55px;
+            right: 15px;
+            width: 320px;
+            background: var(--bg-glass);
+            backdrop-filter: var(--system-blur);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 16px;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 10000;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+        }
+
+        .qs-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .qs-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 12px 5px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 11px;
+            color: #fff;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .qs-btn.active {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+
+        .qs-btn i {
+            font-size: 16px;
+        }
+
+        .qs-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .qs-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .qs-slider-row input {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .qs-calendar {
+            border-top: 1px solid var(--border-glass);
+            padding-top: 10px;
+            font-size: 12px;
+        }
+
+        .qs-calendar-header {
+            display: flex;
+            justify-content: space-between;
+            color: var(--accent-color);
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        /* --- ГЛАВНОЕ МЕНЮ (ПУСК WINDOWS 10 STYLE) --- */
+        .start-menu {
+            position: absolute;
+            bottom: 55px;
+            left: 15px;
+            width: 580px;
+            height: 440px;
+            background: var(--bg-glass);
+            backdrop-filter: var(--system-blur);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            display: none;
+            grid-template-columns: 55px 230px 1fr;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        /* Левая грань Windows 10 Start */
+        .start-sidebar-left {
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-right: 1px solid var(--border-glass);
+        }
+
+        .start-sidebar-top-group, .start-sidebar-bottom-group {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .start-sidebar-btn {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .start-sidebar-btn:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--accent-color);
+        }
+
+        /* Средняя секция: Список всех приложений */
+        .start-apps-list {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-glass);
+        }
+
+        .start-apps-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        .start-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+        .start-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent-color);
+        }
+
+        /* Правая секция: Плитки (Tiles) в стиле Win 10 */
+        .start-tiles-grid {
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-auto-rows: 90px;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .start-tile {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-tile:hover {
+            border-color: var(--accent-color);
+            background: rgba(0, 240, 255, 0.04);
+            transform: scale(1.02);
+        }
+
+        .start-tile i {
+            font-size: 24px;
+        }
+
+        .start-tile-title {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* --- УМНОЕ КОНТЕКСТНОЕ МЕНЮ (ПКМ) --- */
+        .custom-context-menu {
+            position: absolute;
+            background: rgba(12, 14, 25, 0.95);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            width: 230px;
+            padding: 6px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            z-index: 10000;
+            display: none;
+        }
+
+        .context-item {
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .context-item:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--accent-color);
+        }
+
+        .context-item i {
+            width: 16px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .context-item:hover i {
+            color: var(--accent-color);
+        }
+
+        .context-divider {
+            height: 1px;
+            background: var(--border-glass);
+            margin: 6px 0;
+        }
+
+        /* --- ДИАЛОГОВЫЕ ОКНА (ВМЕСТО ALERT) --- */
+        .blaze-dialog-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            z-index: 20000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .blaze-dialog {
+            background: rgba(15, 18, 30, 0.95);
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            width: 320px;
+            padding: 20px;
+            box-shadow: 0 0 20px var(--accent-glow);
+            text-align: center;
+        }
+
+        .blaze-dialog-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: var(--accent-color);
+        }
+
+        .blaze-dialog-input {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        .blaze-dialog-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .blaze-dialog-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .blaze-dialog-btn.primary {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+    </style>
+</head>
+<body onclick="closeAllPopups()">
+
+    <!-- ЖИВОЙ ФОН -->
+    <div class="desktop-bg" id="desktop-bg"></div>
+
+    <!-- ЭКРАН БЛОКИРОВКИ -->
+    <div id="lock-screen">
+        <div class="lock-time-container">
+            <div class="lock-time" id="lock-time">21:20</div>
+            <div class="lock-date" id="lock-date">Среда, 10 июня 2026 г.</div>
+        </div>
+
+        <div class="lock-center-panel">
+            <div class="lock-logo">BlazeOS</div>
+            <button class="unlock-btn" onclick="unlockSystem()">Войти в систему</button>
+        </div>
+
+        <a href="https://b1azer0d.taplink.ws/" target="_blank" class="developer-link">
+            <i class="fa-solid fa-code-branch"></i>
+            <span>Главный Разработчик/CEO - b1azer0d</span>
+        </a>
+    </div>
+
+    <!-- РАБОЧИЙ СТОЛ -->
+    <div class="desktop-container">
+        
+        <!-- ЯРЛЫКИ РАБОЧЕГО СТОЛА -->
+        <div class="desktop-icons" id="desktop-icons"></div>
+
+        <!-- --- ОКНО: ПРОВОДНИК WINDOWS 11 STYLE --- -->
+        <div class="window" id="win-explorer">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-explorer')">
+                <div class="window-title">Проводник</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-explorer')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-explorer')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-explorer')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="explorer-layout">
+                    <div class="explorer-sidebar">
+                        <div class="sidebar-item active" id="sb-root" onclick="setExplorerDir('Disk X:/')">
+                            <i class="fa-solid fa-hard-drive fc-yellow"></i> Локальный диск (X:)
+                        </div>
+                        <div class="sidebar-item" id="sb-desktop" onclick="setExplorerDir('Disk X:/Desktop/')">
+                            <i class="fa-solid fa-desktop fc-blue"></i> Рабочий стол
+                        </div>
+                        <div class="sidebar-item" id="sb-documents" onclick="setExplorerDir('Disk X:/Documents/')">
+                            <i class="fa-solid fa-file-invoice fc-cyan"></i> Документы
+                        </div>
+                        <div class="sidebar-item" id="sb-downloads" onclick="setExplorerDir('Disk X:/Downloads/')">
+                            <i class="fa-solid fa-circle-down fc-green"></i> Загрузки
+                        </div>
+                        <div class="sidebar-item" id="sb-music" onclick="setExplorerDir('Disk X:/Music/')">
+                            <i class="fa-solid fa-music fc-orange"></i> Музыка
+                        </div>
+                        <div class="sidebar-item" id="sb-videos" onclick="setExplorerDir('Disk X:/Videos/')">
+                            <i class="fa-solid fa-video fc-purple"></i> Видео
+                        </div>
+                    </div>
+                    <div class="explorer-main" id="explorer-main-area">
+                        <div class="explorer-toolbar">
+                            <div class="explorer-breadcrumbs" id="explorer-breadcrumbs">
+                                <span>Этот компьютер</span> &gt; <span class="active">Локальный диск (X:)</span>
+                            </div>
+                            <div class="upload-btn-wrapper">
+                                <button class="upload-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Залить файл</button>
+                                <input type="file" id="host-file-uploader" onchange="uploadFileFromHost(event)" />
+                            </div>
+                        </div>
+                        <div class="explorer-grid" id="explorer-file-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: БЛОКНОТ --- -->
+        <div class="window" id="win-notepad">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-notepad')">
+                <div class="window-title">Блокнот</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-notepad')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-notepad')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-notepad')">✕</div>
+                </div>
+            </div>
+            <div class="window-content" style="background: rgba(5,5,10,0.45);">
+                <div class="notepad-wrapper">
+                    <div class="notepad-menu">
+                        <button class="notepad-btn" onclick="triggerManualSave()"><i class="fa-solid fa-floppy-disk"></i> Сохранить</button>
+                        <button class="notepad-btn" onclick="downloadNotepadFile()"><i class="fa-solid fa-download"></i> Экспорт .txt</button>
+                        <span class="notepad-status" id="notepad-status-msg">Автосохранение активно</span>
+                    </div>
+                    <textarea class="notepad-textarea" id="notepad-area" placeholder="Начните писать здесь..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: PAINT --- -->
+        <div class="window" id="win-paint" style="width: 700px; height: 500px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-paint')">
+                <div class="window-title">BlazePaint</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-paint')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-paint')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-paint')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="paint-wrapper">
+                    <div class="paint-toolbar">
+                        <input type="color" id="paint-color" value="#00f0ff" style="cursor: pointer; border: none; background: transparent;">
+                        <input type="range" id="paint-size" min="1" max="25" value="5" style="width: 100px;">
+                        <button class="upload-btn" onclick="clearCanvas()"><i class="fa-solid fa-trash-can"></i> Сбросить</button>
+                        <button class="upload-btn" onclick="saveCanvasToFS()"><i class="fa-solid fa-folder-plus"></i> Сохранить рисунок</button>
+                    </div>
+                    <canvas class="paint-canvas" id="paint-canvas-el"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: КАЛЬКУЛЯТОР --- -->
+        <div class="window" id="win-calc" style="width: 320px; height: 420px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-calc')">
+                <div class="window-title">Калькулятор</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-calc')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-calc')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-calc')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="calc-wrapper">
+                    <div class="calc-screen" id="calc-screen">0</div>
+                    <div class="calc-buttons">
+                        <button class="calc-btn action-btn" onclick="pressCalc('C')">C</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc('(')">(</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc(')')">)</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc('/')">/</button>
+                        
+                        <button class="calc-btn" onclick="pressCalc('7')">7</button>
+                        <button class="calc-btn" onclick="pressCalc('8')">8</button>
+                        <button class="calc-btn" onclick="pressCalc('9')">9</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc('*')">*</button>
+                        
+                        <button class="calc-btn" onclick="pressCalc('4')">4</button>
+                        <button class="calc-btn" onclick="pressCalc('5')">5</button>
+                        <button class="calc-btn" onclick="pressCalc('6')">6</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc('-')">-</button>
+                        
+                        <button class="calc-btn" onclick="pressCalc('1')">1</button>
+                        <button class="calc-btn" onclick="pressCalc('2')">2</button>
+                        <button class="calc-btn" onclick="pressCalc('3')">3</button>
+                        <button class="calc-btn action-btn" onclick="pressCalc('+')">+</button>
+                        
+                        <button class="calc-btn" onclick="pressCalc('0')">0</button>
+                        <button class="calc-btn" onclick="pressCalc('.')">.</button>
+                        <button class="calc-btn action-btn" style="grid-column: span 2;" onclick="pressCalc('=')">=</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: УНИВЕРСАЛЬНЫЙ МЕДИАПЛЕЕР --- -->
+        <div class="window" id="win-player" style="width: 550px; height: 420px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-player')">
+                <div class="window-title">Blaze Media Player</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-player')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-player')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-player')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="player-wrapper">
+                    <div class="player-screen" id="player-screen-area">
+                        <div class="audio-wave-container" id="visualizer-container">
+                            <div class="audio-bar" style="height:10px;"></div>
+                            <div class="audio-bar" style="height:30px;"></div>
+                            <div class="audio-bar" style="height:50px;"></div>
+                            <div class="audio-bar" style="height:20px;"></div>
+                            <div class="audio-bar" style="height:45px;"></div>
+                            <div class="audio-bar" style="height:15px;"></div>
+                        </div>
+                        <i class="fa-solid fa-music fc-cyan" id="player-default-icon" style="font-size: 64px;"></i>
+                    </div>
+                    <div id="player-track-name" style="text-align: center; font-weight: 600; font-size: 14px;">Медиафайлы не загружены</div>
+                    <div class="player-controls">
+                        <button class="player-btn" onclick="togglePlayMedia()"><i class="fa-solid fa-play" id="media-play-icon"></i></button>
+                        <button class="player-btn" onclick="stopMedia()"><i class="fa-solid fa-stop"></i></button>
+                        
+                        <div class="player-progress-container" onclick="seekMedia(event)">
+                            <div class="player-progress-bar" id="media-progress"></div>
+                        </div>
+
+                        <div class="player-volume">
+                            <i class="fa-solid fa-volume-low"></i>
+                            <input type="range" id="media-volume-slider" min="0" max="1" step="0.1" value="0.8" oninput="changeMediaVolume(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: BLAZE MARKET --- -->
+        <div class="window" id="win-market" style="width: 680px; height: 480px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-market')">
+                <div class="window-title">Blaze Play Market</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-market')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-market')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-market')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="market-layout" id="market-list-el"></div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: FLAPPY BIRD (ИСПРАВЛЕНО И УЛУЧШЕНО) --- -->
+        <div class="window" id="win-game-flappy" style="width: 440px; height: 530px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-game-flappy')">
+                <div class="window-title">Flappy Bird</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-game-flappy')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-game-flappy')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-game-flappy')">✕</div>
+                </div>
+            </div>
+            <div class="window-content" style="padding: 10px;">
+                <div class="game-container" style="position:relative;">
+                    <div id="flappy-overlay" class="game-overlay">
+                        <h2 style="color: var(--accent-color);">Flappy Bird</h2>
+                        <p style="font-size: 12px; text-align: center;">Кликайте на холст, чтобы птичка взлетала.</p>
+                        <button class="unlock-btn" onclick="startFlappyGame()">Играть</button>
+                    </div>
+                    <div class="game-score-board" id="flappy-score">Счет: 0 | Рекорд: 0</div>
+                    <canvas class="game-canvas" id="flappy-canvas" width="400" height="420" onclick="flappyJump()"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: PING PONG (CYBERPUNK EDITION) --- -->
+        <div class="window" id="win-game-pong" style="width: 650px; height: 490px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-game-pong')">
+                <div class="window-title">Cyber Pong</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-game-pong')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-game-pong')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-game-pong')">✕</div>
+                </div>
+            </div>
+            <div class="window-content" style="display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative;">
+                <div id="pong-overlay" class="game-overlay">
+                    <h2 style="color: var(--accent-color);">Cyber Pong</h2>
+                    <p style="font-size:12px;">Выберите уровень сложности:</p>
+                    <div style="display:flex; gap:10px;">
+                        <button class="notepad-btn" onclick="startPongGame('easy')">Легко</button>
+                        <button class="notepad-btn" onclick="startPongGame('medium')">Нормально</button>
+                        <button class="notepad-btn" onclick="startPongGame('hard')">Сложно</button>
+                    </div>
+                </div>
+                <div class="game-score-board" id="pong-score-board">Вы: 0 | Бот: 0</div>
+                <canvas class="game-canvas" id="pong-canvas" width="580" height="340"></canvas>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: BLOCK BLAST (ПОЛНОСТЬЮ ПЕРЕПИСАНО) --- -->
+        <div class="window" id="win-game-blocks" style="width: 620px; height: 500px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-game-blocks')">
+                <div class="window-title">Blaze Block Blast</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-game-blocks')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-game-blocks')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-game-blocks')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="bb-wrapper">
+                    <div class="bb-board" id="bb-board-grid"></div>
+                    <div class="bb-side">
+                        <div class="bb-score" id="bb-score-val">Очки: 0</div>
+                        <div style="font-size:11px; color:var(--text-muted); text-align:center;">Выберите блок кликом, затем укажите ячейку для левого верхнего угла.</div>
+                        <div class="bb-shapes" id="bb-shapes-list"></div>
+                        <button class="upload-btn" onclick="resetBlockBlast()"><i class="fa-solid fa-arrows-rotate"></i> Заново</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: CYBER CLICKER (НОВИНКА) --- -->
+        <div class="window" id="win-game-clicker" style="width: 500px; height: 420px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-game-clicker')">
+                <div class="window-title">Cyber Clicker</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-game-clicker')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-game-clicker')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-game-clicker')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:15px;">
+                    <h2 id="clicker-bal" style="color:var(--accent-color); font-size:28px;">0 BTC</h2>
+                    <div style="width: 130px; height: 130px; background:radial-gradient(circle, #00f0ff 0%, #1e1b4b 100%); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 0 20px var(--accent-glow); transition:transform 0.1s;" id="clicker-btn" onclick="clickCore(event)">
+                        <i class="fa-solid fa-laptop-code" style="font-size:54px; color:#fff;"></i>
+                    </div>
+                    <div style="display:flex; gap:15px; width:100%;">
+                        <button class="qs-btn" style="flex:1;" onclick="buyClickerUpgrade('gpu')">🎴 Видеокарта (+1 клик)<br><span id="gpu-cost">15 BTC</span></button>
+                        <button class="qs-btn" style="flex:1;" onclick="buyClickerUpgrade('bot')">🤖 АвтоБот (+2/сек)<br><span id="bot-cost">100 BTC</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: САПЕР (Minesweeper) (НОВИНКА) --- -->
+        <div class="window" id="win-game-mines" style="width: 420px; height: 480px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-game-mines')">
+                <div class="window-title">Сапер (Minesweeper)</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-game-mines')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-game-mines')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-game-mines')">✕</div>
+                </div>
+            </div>
+            <div class="window-content" style="display:flex; flex-direction:column; align-items:center;">
+                <div style="display:flex; gap:15px; margin-bottom:10px;">
+                    <span id="mines-count" style="color:var(--accent-color); font-weight:bold;">Мины: 10</span>
+                    <button class="notepad-btn" onclick="initMinesGame()">Новая игра</button>
+                </div>
+                <div class="mines-grid" id="mines-grid-el"></div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: ТЕРМИНАЛ (ИСПРАВЛЕНО И ДОПОЛНЕНО) --- -->
+        <div class="window" id="win-terminal">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-terminal')">
+                <div class="window-title">Blaze Shell v1.1</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-terminal')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-terminal')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-terminal')">✕</div>
+                </div>
+            </div>
+            <div class="window-content" style="padding:0;">
+                <div class="terminal-wrapper">
+                    <canvas class="matrix-canvas" id="matrix-canvas"></canvas>
+                    <div class="terminal-log" id="terminal-log">
+                        <div>Welcome to BlazeShell v1.1 [Wednesday, June 10, 2026]</div>
+                        <div>Type 'help' to unlock commands.</div>
+                        <br>
+                    </div>
+                    <div class="terminal-input-row">
+                        <span>shell:~$</span>
+                        <input type="text" id="terminal-shell-input" autocomplete="off" onkeydown="handleTerminalCommand(event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ОКНО: ПАРАМЕТРЫ --- -->
+        <div class="window" id="win-settings" style="width: 500px; height: 460px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'win-settings')">
+                <div class="window-title">Параметры</div>
+                <div class="window-controls-classic">
+                    <div class="win-control-btn" onclick="minimizeWindow('win-settings')">—</div>
+                    <div class="win-control-btn" onclick="maximizeWindow('win-settings')">▢</div>
+                    <div class="win-control-btn btn-close" onclick="closeWindow('win-settings')">✕</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="settings-layout">
+                    <div style="background: rgba(255,255,255,0.03); padding:15px; border-radius:10px; margin-bottom:15px;">
+                        <h3 style="margin-bottom:10px;">О системе</h3>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:13px;">
+                            <span>Платформа:</span>
+                            <span>BlazeOS</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:13px;">
+                            <span>Версия:</span>
+                            <span style="font-weight: bold; color: var(--accent-color);">1.0 (10.06.2026)</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:13px;">
+                            <span>CEO / Разработчик:</span>
+                            <span><a href="https://b1azer0d.taplink.ws/" target="_blank" style="color: var(--accent-color); text-decoration: none; font-weight: bold;">b1azer0d</a></span>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.03); padding:15px; border-radius:10px;">
+                        <h3 style="margin-bottom:10px;">Персонализация</h3>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <div>
+                                <label style="display:block; font-size:12px; margin-bottom:5px; color:var(--text-muted);">Акцентный цвет:</label>
+                                <input type="color" id="accent-color-picker" style="width:100%; height:40px; border:none; border-radius:6px; cursor:pointer;" onchange="updateAccentColor(this.value)">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:12px; margin-bottom:5px; color:var(--text-muted);">Фоновые обои (URL):</label>
+                                <input type="text" id="bg-url-input" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-glass); border-radius:6px; color:#fff; padding:10px;" placeholder="Вставьте ссылку..." onchange="updateWallpaper(this.value)">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:12px; margin-bottom:5px; color:var(--text-muted);">Панель задач:</label>
+                                <select style="width:100%; background:#111; border:1px solid var(--border-glass); border-radius:6px; color:#fff; padding:10px; cursor:pointer;" onchange="updateTaskbarPosition(this.value)">
+                                    <option value="bottom">Снизу</option>
+                                    <option value="top">Сверху</option>
+                                    <option value="left">Слева</option>
+                                    <option value="right">Справа</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ПУСК (WINDOWS 10 STYLE - ТРИ КОЛОНКИ) --- -->
+        <div class="start-menu" id="start-menu" onclick="event.stopPropagation()">
+            <!-- Левая узкая колонка Win10 -->
+            <div class="start-sidebar-left">
+                <div class="start-sidebar-top-group">
+                    <div class="start-sidebar-btn" title="CEO b1azer0d" onclick="window.open('https://b1azer0d.taplink.ws/')">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="start-sidebar-bottom-group">
+                    <div class="start-sidebar-btn" title="Параметры" onclick="openWindow('win-settings')">
+                        <i class="fa-solid fa-gear"></i>
+                    </div>
+                    <div class="start-sidebar-btn" style="color: #e81123;" title="Заблокировать" onclick="lockSystem()">
+                        <i class="fa-solid fa-power-off"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Средняя колонка: Список приложений -->
+            <div class="start-apps-list">
+                <div class="start-apps-title">ПРИЛОЖЕНИЯ</div>
+                <div class="start-item" onclick="openWindow('win-explorer')">
+                    <i class="fa-solid fa-hard-drive fc-yellow"></i> <span>Проводник</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-notepad')">
+                    <i class="fa-solid fa-file-signature fc-cyan"></i> <span>Блокнот</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-paint')">
+                    <i class="fa-solid fa-palette fc-pink"></i> <span>Рисование</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-calc')">
+                    <i class="fa-solid fa-calculator fc-green"></i> <span>Калькулятор</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-terminal')">
+                    <i class="fa-solid fa-terminal fc-orange"></i> <span>Терминал</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-player')">
+                    <i class="fa-solid fa-photo-film fc-cyan"></i> <span>Плеер</span>
+                </div>
+                <div class="start-item" onclick="openWindow('win-market')">
+                    <i class="fa-solid fa-bag-shopping fc-purple"></i> <span>Blaze Market</span>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Плитки (Tiles) -->
+            <div class="start-tiles-grid">
+                <div class="start-tile" onclick="openWindow('win-market')" style="grid-column: span 2; background: linear-gradient(135deg, #4f46e5, #06b6d4);">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <div class="start-tile-title">Blaze App Market</div>
+                </div>
+                <div class="start-tile" onclick="openWindow('win-notepad')">
+                    <i class="fa-solid fa-file-invoice fc-cyan"></i>
+                    <div class="start-tile-title">Новый док</div>
+                </div>
+                <div class="start-tile" onclick="openWindow('win-terminal')">
+                    <i class="fa-solid fa-code fc-orange"></i>
+                    <div class="start-tile-title">Blaze Terminal</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- ТАСКБАР (WINDOWS 11 STYLE) --- -->
+        <div class="taskbar taskbar-bottom" id="taskbar">
+            <div class="start-btn" onclick="toggleStartMenu(event)">
+                <i class="fa-solid fa-cubes"></i>
+            </div>
+            <div class="taskbar-apps" id="taskbar-apps"></div>
+            <div class="taskbar-tray" id="taskbar-tray" onclick="toggleQuickSettings(event)">
+                <i class="fa-solid fa-wifi fc-cyan" title="Сеть: 6G Connected"></i>
+                <i class="fa-solid fa-volume-high"></i>
+                <i class="fa-solid fa-battery-three-quarters fc-green"></i>
+                <div class="tray-clock" id="taskbar-clock">21:20</div>
+            </div>
+        </div>
+
+        <!-- --- ВСПЛЫВАЮЩИЕ БЫСТРЫЕ НАСТРОЙКИ (WIN 11) --- -->
+        <div class="quick-settings-popup" id="quick-settings-popup" onclick="event.stopPropagation()">
+            <div class="qs-buttons">
+                <div class="qs-btn active" id="qs-wifi">
+                    <i class="fa-solid fa-wifi"></i>
+                    <span>Wi-Fi</span>
+                </div>
+                <div class="qs-btn" id="qs-bluetooth">
+                    <i class="fa-solid fa-circle-radiation"></i>
+                    <span>Bluetooth</span>
+                </div>
+                <div class="qs-btn" id="qs-night">
+                    <i class="fa-solid fa-moon"></i>
+                    <span>Ночной свет</span>
+                </div>
+            </div>
+            <div class="qs-sliders">
+                <div class="qs-slider-row">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <input type="range" min="0" max="100" value="80" oninput="updateSystemVolume(this.value)">
+                </div>
+                <div class="qs-slider-row">
+                    <i class="fa-solid fa-sun"></i>
+                    <input type="range" min="30" max="100" value="100" oninput="updateSystemBrightness(this.value)">
+                </div>
+            </div>
+            <div class="qs-calendar">
+                <div class="qs-calendar-header">
+                    <span id="qs-month-year">Июнь 2026</span>
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); display:grid; grid-template-columns: repeat(7, 1fr); text-align:center; gap:3px;">
+                    <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+                    <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+                    <span>8</span><span>9</span><span style="color:var(--accent-color); font-weight:bold;">10</span><span>11</span><span>12</span><span>13</span><span>14</span>
+                    <span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span>
+                    <span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span>
+                    <span>29</span><span>30</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- КЛИЕНТСКИЕ ДИАЛОГИ -->
+    <div class="blaze-dialog-overlay" id="blaze-dialog-box" onclick="event.stopPropagation()">
+        <div class="blaze-dialog">
+            <div class="blaze-dialog-title" id="dialog-title">Диалог</div>
+            <input type="text" class="blaze-dialog-input" id="dialog-input" style="display:none;">
+            <div id="dialog-message" style="margin-bottom: 15px; font-size:14px; color:#fff;"></div>
+            <div class="blaze-dialog-buttons">
+                <button class="blaze-dialog-btn" id="dialog-cancel-btn" onclick="closeBlazeDialog(false)">Отмена</button>
+                <button class="blaze-dialog-btn primary" id="dialog-confirm-btn" onclick="closeBlazeDialog(true)">ОК</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- КОНТЕКСТНЫЕ МЕНЮ -->
+    <div class="custom-context-menu" id="custom-context-menu"></div>
+
+    <script>
+        // --- ГЛОБАЛЬНЫЙ STATE (С СИНХРОНИЗАЦИЕЙ В LOCALSTORAGE) ---
+
+        // Виртуальная файловая система (VFS)
+        let virtualFS = [
+            // Системные и заготовленные файлы
+            { id: 'v1', name: 'CEO_b1azer0d.txt', type: 'text', content: 'Привет от b1azer0d! Добро пожаловать в BlazeOS v1.1. Все изменения полностью сохраняются в памяти браузера.', path: 'Disk X:/' },
+            { id: 'v2', name: 'Ссылка_b1azer0d.txt', type: 'text', content: 'Официальный сайт CEO b1azer0d: https://b1azer0d.taplink.ws/', path: 'Disk X:/Desktop/' },
+            { id: 'v3', name: 'МояПапка', type: 'directory', path: 'Disk X:/Documents/' },
+            { id: 'v4', name: 'README.txt', type: 'text', content: 'Вы можете сохранять файлы прямо из блокнота на Рабочий стол или в любую другую директорию.', path: 'Disk X:/Documents/' }
+        ];
+
+        let storeApps = [
+            { id: 'game-flappy', name: 'Flappy Bird', desc: 'Уворачивайся от труб! (Исправлено)', icon: 'fa-crow', color: 'fc-orange', installed: false, winId: 'win-game-flappy' },
+            { id: 'game-pong', name: 'Ping Pong', desc: 'Сразись с ИИ. Доступен выбор сложности и меню рекордов.', icon: 'fa-table-tennis-paddle-ball', color: 'fc-green', installed: false, winId: 'win-game-pong' },
+            { id: 'game-blocks', name: 'Block Blast', desc: 'Сложный неоновый тетрис-пазл. (Полностью исправлен)', icon: 'fa-cubes', color: 'fc-pink', installed: false, winId: 'win-game-blocks' },
+            { id: 'game-clicker', name: 'Cyber Clicker', desc: 'Хакерский кликер. Зарабатывай BTC и покупай апгрейды.', icon: 'fa-laptop-code', color: 'fc-cyan', installed: false, winId: 'win-game-clicker' },
+            { id: 'game-mines', name: 'Minesweeper', desc: 'Классический Сапер. Разминируй неоновую сетку!', icon: 'fa-bomb', color: 'fc-purple', installed: false, winId: 'win-game-mines' }
+        ];
+
+        let currentExplorerPath = 'Disk X:/'; // Путь по умолчанию в проводнике
+        let rightClickedItem = null;
+        let activeWindowsStack = [];
+        let isDragging = false;
+        let isResizing = false;
+        let dragOffset = { x: 0, y: 0 };
+        let resizeOffset = { w: 0, h: 0 };
+        let activeDragWindow = null;
+        let activeResizeWindow = null;
+        let activeMedia = null;
+        let visualizerInterval = null;
+
+        // --- ИНИЦИАЛИЗАЦИЯ ---
+        window.onload = function() {
+            loadSystemState();
+            updateTime();
+            setInterval(updateTime, 1000);
+            setupCanvasPaint();
+            renderMarket();
+            renderExplorerFiles();
+            renderDesktopIcons();
+
+            // Автосохранение
+            document.getElementById('notepad-area').addEventListener('input', function() {
+                localStorage.setItem('blaze_notepad_text', this.value);
+            });
+
+            // ПКМ слушатель
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                showCustomContextMenu(e);
+            });
+
+            // Закрывать все кликом по экрану
+            document.addEventListener('click', function() {
+                document.getElementById('custom-context-menu').style.display = 'none';
+            });
+
+            // Инициализация ресайзеров на окнах
+            document.querySelectorAll('.window').forEach(win => {
+                makeResizable(win);
+            });
+        };
+
+        function closeAllPopups() {
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('quick-settings-popup').style.display = 'none';
+        }
+
+        // --- ЛОКАЛЬНОЕ ХРАНИЛИЩЕ ---
+        function loadSystemState() {
+            const savedAccent = localStorage.getItem('blaze_accent_v1.1') || '#00f0ff';
+            const savedBg = localStorage.getItem('blaze_bg_v1.1') || '';
+            const savedTaskbar = localStorage.getItem('blaze_taskbar_pos_v1.1') || 'bottom';
+            const savedNotepad = localStorage.getItem('blaze_notepad_text') || '';
+
+            updateAccentColor(savedAccent);
+            if (savedBg) updateWallpaper(savedBg);
+            updateTaskbarPosition(savedTaskbar);
+
+            document.getElementById('accent-color-picker').value = savedAccent;
+            document.getElementById('bg-url-input').value = savedBg;
+            document.getElementById('notepad-area').value = savedNotepad;
+
+            const savedFS = localStorage.getItem('blaze_fs_v1.1');
+            if (savedFS) {
+                virtualFS = JSON.parse(savedFS);
+            }
+
+            const savedApps = localStorage.getItem('blaze_installed_apps_v1.1');
+            if (savedApps) {
+                const installedIds = JSON.parse(savedApps);
+                storeApps.forEach(app => {
+                    if (installedIds.includes(app.id)) app.installed = true;
+                });
+            }
+        }
+
+        function saveSystemState() {
+            localStorage.setItem('blaze_fs_v1.1', JSON.stringify(virtualFS));
+            const installedIds = storeApps.filter(a => a.installed).map(a => a.id);
+            localStorage.setItem('blaze_installed_apps_v1.1', JSON.stringify(installedIds));
+        }
+
+        // --- ДИАЛОГИ ---
+        let dialogCallback = null;
+        function showBlazeDialog(title, message, isPrompt, placeholder, callback) {
+            document.getElementById('dialog-title').innerText = title;
+            document.getElementById('dialog-message').innerText = message;
+            const input = document.getElementById('dialog-input');
+            if (isPrompt) {
+                input.style.display = 'block';
+                input.value = placeholder || '';
+            } else {
+                input.style.display = 'none';
+            }
+            dialogCallback = callback;
+            document.getElementById('blaze-dialog-box').style.display = 'flex';
+        }
+
+        function closeBlazeDialog(confirmed) {
+            document.getElementById('blaze-dialog-box').style.display = 'none';
+            if (dialogCallback) {
+                const val = document.getElementById('dialog-input').value;
+                dialogCallback(confirmed ? (val || true) : false);
+            }
+            dialogCallback = null;
+        }
+
+        // --- РЕГУЛИРОВКА РАЗМЕРОВ ОКНА (РЕСАЙЗ) ---
+        function makeResizable(win) {
+            const resizer = document.createElement('div');
+            resizer.className = 'win-resizer';
+            win.appendChild(resizer);
+
+            resizer.addEventListener('mousedown', function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                isResizing = true;
+                activeResizeWindow = win;
+                resizeOffset.w = win.offsetWidth - e.clientX;
+                resizeOffset.h = win.offsetHeight - e.clientY;
+                document.addEventListener('mousemove', handleResize);
+                document.addEventListener('mouseup', stopResize);
+            });
+        }
+
+        function handleResize(e) {
+            if (!isResizing || !activeResizeWindow) return;
+            const newW = e.clientX + resizeOffset.w;
+            const newH = e.clientY + resizeOffset.h;
+            if (newW > 300) activeResizeWindow.style.width = newW + 'px';
+            if (newH > 200) activeResizeWindow.style.height = newH + 'px';
+        }
+
+        function stopResize() {
+            isResizing = false;
+            activeResizeWindow = null;
+            document.removeEventListener('mousemove', handleResize);
+        }
+
+        // --- УПРАВЛЕНИЕ ОКНАМИ ---
+        function openWindow(id) {
+            const win = document.getElementById(id);
+            if (!win) return;
+            win.style.display = 'flex';
+            focusWindow(id);
+            updateTaskbarIcons();
+        }
+
+        function closeWindow(id) {
+            const win = document.getElementById(id);
+            if (!win) return;
+            win.style.display = 'none';
+            activeWindowsStack = activeWindowsStack.filter(item => item !== id);
+            updateTaskbarIcons();
+        }
+
+        function minimizeWindow(id) {
+            const win = document.getElementById(id);
+            if (win) win.style.display = 'none';
+        }
+
+        function maximizeWindow(id) {
+            const win = document.getElementById(id);
+            if (!win) return;
+            if (win.style.width === '100vw') {
+                win.style.width = '680px';
+                win.style.height = '480px';
+                win.style.top = '100px';
+                win.style.left = '100px';
+            } else {
+                win.style.width = '100vw';
+                win.style.height = 'calc(100vh - 48px)';
+                win.style.top = '0';
+                win.style.left = '0';
+            }
+        }
+
+        function focusWindow(id) {
+            activeWindowsStack = activeWindowsStack.filter(item => item !== id);
+            activeWindowsStack.push(id);
+            document.querySelectorAll('.window').forEach(w => {
+                w.classList.remove('active');
+                w.style.zIndex = 10;
+            });
+            const win = document.getElementById(id);
+            if (win) {
+                win.classList.add('active');
+                win.style.zIndex = 100 + activeWindowsStack.length;
+            }
+        }
+
+        function dragWindow(e, id) {
+            if (e.target.classList.contains('win-control-btn')) return;
+            isDragging = true;
+            activeDragWindow = document.getElementById(id);
+            focusWindow(id);
+            dragOffset.x = e.clientX - activeDragWindow.offsetLeft;
+            dragOffset.y = e.clientY - activeDragWindow.offsetTop;
+            document.addEventListener('mousemove', moveWindow);
+            document.addEventListener('mouseup', stopDragWindow);
+        }
+
+        function moveWindow(e) {
+            if (!isDragging || !activeDragWindow) return;
+            activeDragWindow.style.left = (e.clientX - dragOffset.x) + 'px';
+            activeDragWindow.style.top = (e.clientY - dragOffset.y) + 'px';
+        }
+
+        function stopDragWindow() {
+            isDragging = false;
+            activeDragWindow = null;
+            document.removeEventListener('mousemove', moveWindow);
+        }
+
+        // --- УМНОЕ КОНТЕКСТНОЕ МЕНЮ (ПКМ) ---
+        function showCustomContextMenu(e) {
+            const menu = document.getElementById('custom-context-menu');
+            menu.style.display = 'none';
+            menu.innerHTML = '';
+
+            // 1. Клик по файлу в Проводнике
+            const explorerFile = e.target.closest('.file-item');
+            if (explorerFile) {
+                const index = explorerFile.dataset.index;
+                rightClickedItem = { type: 'explorer-file', index: index };
+                const file = virtualFS[index];
+                let additionalOptions = '';
+
+                // Если это картинка, даем опцию поставить на обои
+                if (file.type && file.type.startsWith('image/')) {
+                    additionalOptions += `<div class="context-item" onclick="setWallpaperFromFS()"><i class="fa-solid fa-image"></i> Установить как обои</div>`;
+                }
+
+                menu.innerHTML = `
+                    <div class="context-item" onclick="openFileFromContext()"><i class="fa-solid fa-folder-open"></i> Открыть</div>
+                    ${additionalOptions}
+                    <div class="context-item" onclick="renameFileFromContext()"><i class="fa-solid fa-pen-to-square"></i> Переименовать</div>
+                    <div class="context-divider"></div>
+                    <div class="context-item" style="color: #ff5f56;" onclick="deleteFileFromContext()"><i class="fa-solid fa-trash"></i> Удалить</div>
+                `;
+                menu.style.display = 'block';
+                menu.style.left = e.clientX + 'px';
+                menu.style.top = e.clientY + 'px';
+                return;
+            }
+
+            // 2. Клик по ярлыку на рабочем столе
+            const desktopIcon = e.target.closest('.desktop-icon');
+            if (desktopIcon) {
+                const id = desktopIcon.id;
+                rightClickedItem = { type: 'desktop-icon', id: id };
+                const sysIcons = ['ds-explorer', 'ds-settings', 'ds-market'];
+                const isSys = sysIcons.includes(id);
+
+                menu.innerHTML = `<div class="context-item" onclick="openAppFromContext()"><i class="fa-solid fa-play"></i> Запустить</div>`;
+                if (!isSys) {
+                    menu.innerHTML += `
+                        <div class="context-item" onclick="renameAppFromContext()"><i class="fa-solid fa-pen-to-square"></i> Переименовать</div>
+                        <div class="context-item" style="color: #ff5f56;" onclick="deleteAppFromContext()"><i class="fa-solid fa-trash"></i> Удалить ярлык</div>
+                    `;
+                }
+                menu.style.display = 'block';
+                menu.style.left = e.clientX + 'px';
+                menu.style.top = e.clientY + 'px';
+                return;
+            }
+
+            // 3. Клик на пустом месте внутри Проводника
+            const explorerMain = e.target.closest('#explorer-main-area');
+            if (explorerMain) {
+                menu.innerHTML = `
+                    <div class="context-item" onclick="triggerCreateFolderInExplorer()"><i class="fa-solid fa-folder-plus"></i> Создать папку</div>
+                    <div class="context-item" onclick="triggerCreateFileInExplorer()"><i class="fa-solid fa-file-signature"></i> Создать документ</div>
+                    <div class="context-divider"></div>
+                    <div class="context-item" onclick="renderExplorerFiles()"><i class="fa-solid fa-rotate-right"></i> Обновить папку</div>
+                `;
+                menu.style.display = 'block';
+                menu.style.left = e.clientX + 'px';
+                menu.style.top = e.clientY + 'px';
+                return;
+            }
+
+            // 4. Клик по рабочему столу
+            if (e.target.closest('.desktop-icons') || e.target.id === 'desktop-bg') {
+                menu.innerHTML = `
+                    <div class="context-item" onclick="triggerCreateFolderDesktop()"><i class="fa-solid fa-folder-plus"></i> Создать папку</div>
+                    <div class="context-item" onclick="triggerCreateFileDesktop()"><i class="fa-solid fa-file-signature"></i> Создать .txt документ</div>
+                    <div class="context-divider"></div>
+                    <div class="context-item" onclick="refreshDesktop()"><i class="fa-solid fa-rotate-right"></i> Обновить экран</div>
+                    <div class="context-item" onclick="openWindow('win-settings')"><i class="fa-solid fa-wand-magic-sparkles"></i> Персонализация</div>
+                `;
+                menu.style.display = 'block';
+                menu.style.left = e.clientX + 'px';
+                menu.style.top = e.clientY + 'px';
+            }
+        }
+
+        // Действия context-menu
+        function openFileFromContext() {
+            const file = virtualFS[rightClickedItem.index];
+            if (file) openVirtualFile(file);
+            document.getElementById('custom-context-menu').style.display = 'none';
+        }
+
+        function setWallpaperFromFS() {
+            const file = virtualFS[rightClickedItem.index];
+            if (file && file.type.startsWith('image/')) {
+                updateWallpaper(file.content);
+            }
+            document.getElementById('custom-context-menu').style.display = 'none';
+        }
+
+        function renameFileFromContext() {
+            const file = virtualFS[rightClickedItem.index];
+            showBlazeDialog('Переименовать файл', 'Введите новое имя:', true, file.name, (newName) => {
+                if (newName && typeof newName === 'string') {
+                    file.name = newName;
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                }
+            });
+            document.getElementById('custom-context-menu').style.display = 'none';
+        }
+
+        function deleteFileFromContext() {
+            showBlazeDialog('Удаление', 'Вы действительно хотите удалить этот объект?', false, null, (confirmed) => {
+                if (confirmed) {
+                    virtualFS.splice(rightClickedItem.index, 1);
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                }
+            });
+            document.getElementById('custom-context-menu').style.display = 'none';
+        }
+
+        function openAppFromContext() {
+            const el = document.getElementById(rightClickedItem.id);
+            if (el) el.click();
+            document.getElementById('custom-context-menu').style.display = 'none';
+        }
+
+        function renameAppFromContext() {
+            const label = document.getElementById(rightClickedItem.id).querySelector('span');
+            showBlazeDialog('Переименовать ярлык', 'Введите новое имя:', true, label.innerText, (newName) => {
+                if (newName && typeof newName === 'string') {
+                    label.innerText = newName;
+                }
+            });
+        }
+
+        function deleteAppFromContext() {
+            const el = document.getElementById(rightClickedItem.id);
+            if (el) {
+                showBlazeDialog('Удалить ярлык', 'Удалить этот ярлык с рабочего стола?', false, null, (confirmed) => {
+                    if (confirmed) el.remove();
+                });
+            }
+        }
+
+        // Создание элементов на рабочем столе
+        function triggerCreateFolderDesktop() {
+            showBlazeDialog('Создать папку', 'Имя папки:', true, 'Новая папка', (name) => {
+                if (name && typeof name === 'string') {
+                    virtualFS.push({
+                        id: 'v_' + Date.now(),
+                        name: name,
+                        type: 'directory',
+                        path: 'Disk X:/Desktop/'
+                    });
+                    saveSystemState();
+                    renderDesktopIcons();
+                    renderExplorerFiles();
+                }
+            });
+        }
+
+        function triggerCreateFileDesktop() {
+            showBlazeDialog('Создать текстовый файл', 'Имя файла:', true, 'Заметка.txt', (name) => {
+                if (name && typeof name === 'string') {
+                    virtualFS.push({
+                        id: 'v_' + Date.now(),
+                        name: name.endsWith('.txt') ? name : name + '.txt',
+                        type: 'text',
+                        content: '',
+                        path: 'Disk X:/Desktop/'
+                    });
+                    saveSystemState();
+                    renderDesktopIcons();
+                    renderExplorerFiles();
+                }
+            });
+        }
+
+        // Создание элементов в проводнике
+        function triggerCreateFolderInExplorer() {
+            showBlazeDialog('Новая папка', 'Имя папки:', true, 'Новая папка', (name) => {
+                if (name && typeof name === 'string') {
+                    virtualFS.push({
+                        id: 'v_' + Date.now(),
+                        name: name,
+                        type: 'directory',
+                        path: currentExplorerPath
+                    });
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                }
+            });
+        }
+
+        function triggerCreateFileInExplorer() {
+            showBlazeDialog('Новый текстовый документ', 'Имя документа:', true, 'документ.txt', (name) => {
+                if (name && typeof name === 'string') {
+                    virtualFS.push({
+                        id: 'v_' + Date.now(),
+                        name: name.endsWith('.txt') ? name : name + '.txt',
+                        type: 'text',
+                        content: '',
+                        path: currentExplorerPath
+                    });
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                }
+            });
+        }
+
+        function refreshDesktop() {
+            const icons = document.getElementById('desktop-icons');
+            icons.style.opacity = '0';
+            setTimeout(() => {
+                icons.style.opacity = '1';
+                renderDesktopIcons();
+            }, 300);
+        }
+
+        // --- ДИНАМИЧЕСКИЙ ЭКСПЛОРЕР И РАБОЧИЙ СТОЛ ---
+
+        function setExplorerDir(path) {
+            currentExplorerPath = path;
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            if (path === 'Disk X:/') document.getElementById('sb-root').classList.add('active');
+            else if (path === 'Disk X:/Desktop/') document.getElementById('sb-desktop').classList.add('active');
+            else if (path === 'Disk X:/Documents/') document.getElementById('sb-documents').classList.add('active');
+            else if (path === 'Disk X:/Downloads/') document.getElementById('sb-downloads').classList.add('active');
+            else if (path === 'Disk X:/Music/') document.getElementById('sb-music').classList.add('active');
+            else if (path === 'Disk X:/Videos/') document.getElementById('sb-videos').classList.add('active');
+
+            // Обновить хлебные крошки
+            const bread = document.getElementById('explorer-breadcrumbs');
+            const cleanPath = path.replace('Disk X:/', '').replace(/\/$/, '');
+            bread.innerHTML = `<span>Этот компьютер</span> &gt; <span>Диск X:</span> ${cleanPath ? '&gt; <span class="active">' + translatePath(cleanPath) + '</span>' : ''}`;
+
+            renderExplorerFiles();
+        }
+
+        function translatePath(p) {
+            const tr = { 'Desktop': 'Рабочий стол', 'Documents': 'Документы', 'Downloads': 'Загрузки', 'Music': 'Музыка', 'Videos': 'Видео' };
+            return tr[p] || p;
+        }
+
+        function renderExplorerFiles() {
+            const grid = document.getElementById('explorer-file-grid');
+            grid.innerHTML = '';
+
+            const folderFiles = virtualFS.filter(f => f.path === currentExplorerPath);
+
+            folderFiles.forEach((file) => {
+                // Ищем реальный индекс в исходном массиве virtualFS
+                const realIndex = virtualFS.findIndex(item => item.id === file.id);
+
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.dataset.index = realIndex;
+
+                let icon = 'fa-file-lines fc-cyan';
+                if (file.type === 'directory') icon = 'fa-folder fc-yellow';
+                else if (file.type && file.type.startsWith('image/')) icon = 'fa-file-image fc-pink';
+                else if (file.type && file.type.startsWith('audio/')) icon = 'fa-file-audio fc-orange';
+                else if (file.type && file.type.startsWith('video/')) icon = 'fa-file-video fc-purple';
+
+                item.innerHTML = `<i class="fa-solid ${icon}"></i><span>${file.name}</span>`;
+                item.ondblclick = () => openVirtualFile(file);
+                grid.appendChild(item);
+            });
+        }
+
+        function renderDesktopIcons() {
+            const desk = document.getElementById('desktop-icons');
+            desk.innerHTML = '';
+
+            // 1. Стандартные системные ярлыки
+            const sysApps = [
+                { id: 'ds-explorer', name: 'Диск X:', icon: 'fa-hard-drive fc-yellow', click: "openWindow('win-explorer')" },
+                { id: 'ds-notepad', name: 'Блокнот', icon: 'fa-file-signature fc-cyan', click: "openWindow('win-notepad')" },
+                { id: 'ds-paint', name: 'Рисование', icon: 'fa-palette fc-pink', click: "openWindow('win-paint')" },
+                { id: 'ds-calc', name: 'Калькулятор', icon: 'fa-calculator fc-green', click: "openWindow('win-calc')" },
+                { id: 'ds-terminal', name: 'Терминал', icon: 'fa-terminal fc-orange', click: "openWindow('win-terminal')" },
+                { id: 'ds-player', name: 'Плеер', icon: 'fa-photo-film fc-teal', click: "openWindow('win-player')" },
+                { id: 'ds-market', name: 'Play Market', icon: 'fa-bag-shopping fc-purple', click: "openWindow('win-market')" },
+                { id: 'ds-settings', name: 'Параметры', icon: 'fa-sliders fc-blue', click: "openWindow('win-settings')" }
+            ];
+
+            sysApps.forEach(app => {
+                const icon = document.createElement('div');
+                icon.className = 'desktop-icon';
+                icon.id = app.id;
+                icon.innerHTML = `<i class="fa-solid ${app.icon}"></i><span>${app.name}</span>`;
+                icon.onclick = () => eval(app.click);
+                desk.appendChild(icon);
+            });
+
+            // 2. Ярлыки установленных игр из маркета
+            storeApps.forEach(app => {
+                if (app.installed) {
+                    const icon = document.createElement('div');
+                    icon.className = 'desktop-icon';
+                    icon.id = `ds-${app.id}`;
+                    icon.innerHTML = `<i class="fa-solid ${app.icon} ${app.color}"></i><span>${app.name}</span>`;
+                    icon.onclick = () => openWindow(app.winId);
+                    desk.appendChild(icon);
+                }
+            });
+
+            // 3. Файлы, лежащие на Рабочем столе (синхронизация VFS path === 'Disk X:/Desktop/')
+            const deskFiles = virtualFS.filter(f => f.path === 'Disk X:/Desktop/');
+            deskFiles.forEach(file => {
+                const icon = document.createElement('div');
+                icon.className = 'desktop-icon user-made-file';
+                icon.dataset.id = file.id;
+
+                let iconClass = 'fa-file-lines fc-cyan';
+                if (file.type === 'directory') iconClass = 'fa-folder fc-yellow';
+                else if (file.type.startsWith('image/')) iconClass = 'fa-file-image fc-pink';
+                else if (file.type.startsWith('audio/')) iconClass = 'fa-file-audio fc-orange';
+                else if (file.type.startsWith('video/')) iconClass = 'fa-file-video fc-purple';
+
+                icon.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${file.name}</span>`;
+                icon.ondblclick = () => openVirtualFile(file);
+                
+                // Пробросим индекс VFS в ПКМ
+                icon.oncontextmenu = (e) => {
+                    const realIndex = virtualFS.findIndex(item => item.id === file.id);
+                    rightClickedItem = { type: 'explorer-file', index: realIndex };
+                };
+                desk.appendChild(icon);
+            });
+        }
+
+        let currentlyOpenNotepadFile = null;
+
+        function openVirtualFile(file) {
+            if (file.type === 'directory') {
+                setExplorerDir(file.path + file.name + '/');
+                openWindow('win-explorer');
+            } else if (file.type === 'text') {
+                currentlyOpenNotepadFile = file;
+                openWindow('win-notepad');
+                document.getElementById('notepad-area').value = file.content;
+            } else if (file.type.startsWith('image/') || file.type.startsWith('audio/') || file.type.startsWith('video/')) {
+                openWindow('win-player');
+                playMediaInPlayer(file);
+            }
+        }
+
+        // Загрузка реальных файлов
+        function uploadFileFromHost(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+
+            if (file.type.startsWith('text/')) {
+                reader.onload = function(evt) {
+                    virtualFS.push({
+                        id: 'host_' + Date.now(),
+                        name: file.name,
+                        type: 'text',
+                        content: evt.target.result,
+                        path: currentExplorerPath
+                    });
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                };
+                reader.readAsText(file);
+            } else {
+                reader.onload = function(evt) {
+                    virtualFS.push({
+                        id: 'host_' + Date.now(),
+                        name: file.name,
+                        type: file.type,
+                        content: evt.target.result,
+                        path: currentExplorerPath
+                    });
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // --- БЛОКНОТ (СОХРАНЕНИЕ ФАЙЛОВ) ---
+        function triggerManualSave() {
+            const text = document.getElementById('notepad-area').value;
+            const msg = document.getElementById('notepad-status-msg');
+
+            if (currentlyOpenNotepadFile) {
+                // Перезапись текущего файла
+                currentlyOpenNotepadFile.content = text;
+                saveSystemState();
+                msg.innerText = "Файл сохранен!";
+                msg.style.color = "var(--accent-color)";
+                setTimeout(() => { msg.innerText = "Автосохранение активно"; msg.style.color = "var(--text-muted)"; }, 2000);
+            } else {
+                // Сохранение нового файла
+                showBlazeDialog('Сохранение файла', 'Имя файла:', true, 'Документ.txt', (name) => {
+                    if (name && typeof name === 'string') {
+                        const newFile = {
+                            id: 'v_' + Date.now(),
+                            name: name.endsWith('.txt') ? name : name + '.txt',
+                            type: 'text',
+                            content: text,
+                            path: 'Disk X:/Documents/'
+                        };
+                        virtualFS.push(newFile);
+                        currentlyOpenNotepadFile = newFile;
+                        saveSystemState();
+                        renderExplorerFiles();
+                        renderDesktopIcons();
+                    }
+                });
+            }
+        }
+
+        function downloadNotepadFile() {
+            const text = document.getElementById('notepad-area').value;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const anchor = document.createElement('a');
+            anchor.download = 'BlazeDoc.txt';
+            anchor.href = window.URL.createObjectURL(blob);
+            anchor.click();
+        }
+
+        // --- ПЛЕЕР ---
+        function playMediaInPlayer(file) {
+            const screen = document.getElementById('player-screen-area');
+            const defaultIcon = document.getElementById('player-default-icon');
+            const visualizer = document.getElementById('visualizer-container');
+            const trackName = document.getElementById('player-track-name');
+
+            stopMedia();
+            trackName.innerText = file.name;
+
+            if (file.type.startsWith('image/')) {
+                screen.innerHTML = `<img src="${file.content}" />`;
+                defaultIcon.style.display = 'none';
+                visualizer.style.display = 'none';
+            } else if (file.type.startsWith('audio/')) {
+                screen.innerHTML = '';
+                screen.appendChild(defaultIcon);
+                defaultIcon.style.display = 'block';
+                visualizer.style.display = 'flex';
+
+                activeMedia = new Audio(file.content);
+                activeMedia.volume = document.getElementById('media-volume-slider').value;
+                activeMedia.play();
+                document.getElementById('media-play-icon').className = 'fa-solid fa-pause';
+                startVisualizerAnimation();
+
+                activeMedia.ontimeupdate = () => {
+                    const prog = (activeMedia.currentTime / activeMedia.duration) * 100;
+                    document.getElementById('media-progress').style.width = prog + '%';
+                };
+            } else if (file.type.startsWith('video/')) {
+                defaultIcon.style.display = 'none';
+                visualizer.style.display = 'none';
+                screen.innerHTML = `<video id="active-player-video" src="${file.content}" style="width:100%; height:100%;"></video>`;
+                
+                const videoEl = document.getElementById('active-player-video');
+                activeMedia = videoEl;
+                activeMedia.volume = document.getElementById('media-volume-slider').value;
+                activeMedia.play();
+                document.getElementById('media-play-icon').className = 'fa-solid fa-pause';
+
+                activeMedia.ontimeupdate = () => {
+                    const prog = (activeMedia.currentTime / activeMedia.duration) * 100;
+                    document.getElementById('media-progress').style.width = prog + '%';
+                };
+            }
+        }
+
+        function togglePlayMedia() {
+            if (!activeMedia) return;
+            const icon = document.getElementById('media-play-icon');
+            if (activeMedia.paused) {
+                activeMedia.play();
+                icon.className = 'fa-solid fa-pause';
+                if (activeMedia instanceof Audio) startVisualizerAnimation();
+            } else {
+                activeMedia.pause();
+                icon.className = 'fa-solid fa-play';
+                clearInterval(visualizerInterval);
+            }
+        }
+
+        function stopMedia() {
+            if (activeMedia) {
+                activeMedia.pause();
+                activeMedia.currentTime = 0;
+            }
+            clearInterval(visualizerInterval);
+            document.getElementById('media-play-icon').className = 'fa-solid fa-play';
+            document.getElementById('media-progress').style.width = '0%';
+        }
+
+        function changeMediaVolume(val) {
+            if (activeMedia) activeMedia.volume = val;
+        }
+
+        function seekMedia(e) {
+            if (!activeMedia || !activeMedia.duration) return;
+            const container = e.currentTarget;
+            const rect = container.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const width = rect.width;
+            const percentage = clickX / width;
+            activeMedia.currentTime = percentage * activeMedia.duration;
+        }
+
+        function startVisualizerAnimation() {
+            clearInterval(visualizerInterval);
+            const bars = document.querySelectorAll('.audio-bar');
+            visualizerInterval = setInterval(() => {
+                bars.forEach(bar => {
+                    const height = Math.floor(Math.random() * 50) + 10;
+                    bar.style.height = height + 'px';
+                });
+            }, 100);
+        }
+
+        // --- BLAZE PLAY MARKET ---
+        function renderMarket() {
+            const list = document.getElementById('market-list-el');
+            list.innerHTML = '';
+            storeApps.forEach(app => {
+                const card = document.createElement('div');
+                card.className = 'market-card';
+                card.innerHTML = `
+                    <i class="fa-solid ${app.icon} ${app.color}"></i>
+                    <div class="market-title">${app.name}</div>
+                    <div class="market-desc">${app.desc}</div>
+                    <button class="market-btn" onclick="toggleInstallApp('${app.id}')">
+                        ${app.installed ? 'Запустить' : 'Установить'}
+                    </button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function toggleInstallApp(id) {
+            const app = storeApps.find(a => a.id === id);
+            if (!app) return;
+            if (!app.installed) {
+                app.installed = true;
+                saveSystemState();
+                renderMarket();
+                renderDesktopIcons();
+                showBlazeDialog('Успех', `${app.name} успешно установлена!`, false, null, null);
+            } else {
+                openWindow(app.winId);
+            }
+        }
+
+        // --- ИГРА 1: FLAPPY BIRD (ИСПРАВЛЕНО И БЕЗ БАГОВ) ---
+        let fbCanvas, fbCtx, fbInterval, fbBird, fbPipes, fbScore, fbHiScore = 0;
+        
+        function startFlappyGame() {
+            document.getElementById('flappy-overlay').style.display = 'none';
+            initFlappyBird();
+        }
+
+        function initFlappyBird() {
+            fbCanvas = document.getElementById('flappy-canvas');
+            fbCtx = fbCanvas.getContext('2d');
+            fbHiScore = parseInt(localStorage.getItem('blaze_fb_hi') || '0');
+            
+            fbBird = { x: 60, y: 150, velocity: 0, gravity: 0.35, jump: -5.8, radius: 11 };
+            fbPipes = [];
+            fbScore = 0;
+            document.getElementById('flappy-score').innerText = `Счет: ${fbScore} | Рекорд: ${fbHiScore}`;
+
+            clearInterval(fbInterval);
+            fbInterval = setInterval(updateFlappy, 20);
+        }
+
+        function updateFlappy() {
+            fbCtx.clearRect(0, 0, fbCanvas.width, fbCanvas.height);
+
+            // Физика птицы
+            fbBird.velocity += fbBird.gravity;
+            fbBird.y += fbBird.velocity;
+
+            // Рисование птицы (неоновый шарик)
+            fbCtx.fillStyle = 'var(--accent-color)';
+            fbCtx.shadowColor = 'var(--accent-color)';
+            fbCtx.shadowBlur = 12;
+            fbCtx.beginPath();
+            fbCtx.arc(fbBird.x, fbBird.y, fbBird.radius, 0, Math.PI * 2);
+            fbCtx.fill();
+            fbCtx.shadowBlur = 0; // Сброс теней
+
+            // Генерация труб
+            if (fbPipes.length === 0 || fbPipes[fbPipes.length - 1].x < fbCanvas.width - 180) {
+                const gap = 130;
+                const topHeight = Math.random() * (fbCanvas.height - 220) + 40;
+                fbPipes.push({
+                    x: fbCanvas.width,
+                    top: topHeight,
+                    bottom: fbCanvas.height - topHeight - gap,
+                    passed: false
+                });
+            }
+
+            // Рендер и логика труб
+            fbCtx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            fbCtx.strokeStyle = 'var(--accent-color)';
+            fbCtx.lineWidth = 1;
+
+            // Безопасный цикл с конца, чтобы избежать ошибок удаления элементов
+            for (let i = fbPipes.length - 1; i >= 0; i--) {
+                const pipe = fbPipes[i];
+                pipe.x -= 2;
+
+                // Отрисовка труб
+                fbCtx.fillRect(pipe.x, 0, 50, pipe.top);
+                fbCtx.strokeRect(pipe.x, 0, 50, pipe.top);
+
+                fbCtx.fillRect(pipe.x, fbCanvas.height - pipe.bottom, 50, pipe.bottom);
+                fbCtx.strokeRect(pipe.x, fbCanvas.height - pipe.bottom, 50, pipe.bottom);
+
+                // Коллизия птички с трубами
+                if (fbBird.x + fbBird.radius > pipe.x && fbBird.x - fbBird.radius < pipe.x + 50) {
+                    if (fbBird.y - fbBird.radius < pipe.top || fbBird.y + fbBird.radius > fbCanvas.height - pipe.bottom) {
+                        gameOverFlappy();
+                        return;
+                    }
+                }
+
+                // Прохождение труб (счет)
+                if (!pipe.passed && pipe.x < fbBird.x) {
+                    pipe.passed = true;
+                    fbScore++;
+                    if (fbScore > fbHiScore) {
+                        fbHiScore = fbScore;
+                        localStorage.setItem('blaze_fb_hi', fbHiScore.toString());
+                    }
+                    document.getElementById('flappy-score').innerText = `Счет: ${fbScore} | Рекорд: ${fbHiScore}`;
+                }
+
+                // Удаление ушедших за экран труб
+                if (pipe.x < -50) {
+                    fbPipes.splice(i, 1);
+                }
+            }
+
+            // Вылет за границы холста
+            if (fbBird.y + fbBird.radius > fbCanvas.height || fbBird.y - fbBird.radius < 0) {
+                gameOverFlappy();
+            }
+        }
+
+        function flappyJump() {
+            if (fbBird) fbBird.velocity = fbBird.jump;
+        }
+
+        function gameOverFlappy() {
+            clearInterval(fbInterval);
+            document.getElementById('flappy-overlay').style.display = 'flex';
+        }
+
+        function stopFlappyBird() {
+            clearInterval(fbInterval);
+        }
+
+        // --- ИГРА 2: PING PONG (СЛОЖНОСТЬ И РЕКОРДЫ) ---
+        let pongCanvas, pongCtx, pongInterval, pongBall, pongPlayer, pongBot, pongSpeedLimit = 5, pongHiScore = 0;
+
+        function startPongGame(difficulty) {
+            document.getElementById('pong-overlay').style.display = 'none';
+            if (difficulty === 'easy') pongSpeedLimit = 3.2;
+            else if (difficulty === 'medium') pongSpeedLimit = 4.8;
+            else if (difficulty === 'hard') pongSpeedLimit = 6.2;
+            initPingPong();
+        }
+
+        function initPingPong() {
+            pongCanvas = document.getElementById('pong-canvas');
+            pongCtx = pongCanvas.getContext('2d');
+            pongHiScore = parseInt(localStorage.getItem('blaze_pong_hi') || '0');
+
+            pongBall = { x: pongCanvas.width / 2, y: pongCanvas.height / 2, vx: 4, vy: 4, radius: 8 };
+            pongPlayer = { y: pongCanvas.height / 2 - 40, width: 10, height: 80, score: 0 };
+            pongBot = { y: pongCanvas.height / 2 - 40, width: 10, height: 80, score: 0 };
+
+            document.getElementById('pong-score-board').innerText = `Вы: ${pongPlayer.score} | Бот: ${pongBot.score} | Рекорд: ${pongHiScore}`;
+
+            pongCanvas.onmousemove = (e) => {
+                const rect = pongCanvas.getBoundingClientRect();
+                pongPlayer.y = e.clientY - rect.top - pongPlayer.height / 2;
+            };
+
+            clearInterval(pongInterval);
+            pongInterval = setInterval(updatePong, 1000 / 60);
+        }
+
+        function updatePong() {
+            pongCtx.clearRect(0, 0, pongCanvas.width, pongCanvas.height);
+
+            pongBall.x += pongBall.vx;
+            pongBall.y += pongBall.vy;
+
+            if (pongBall.y - pongBall.radius < 0 || pongBall.y + pongBall.radius > pongCanvas.height) {
+                pongBall.vy = -pongBall.vy;
+            }
+
+            // Умный ИИ следования за мячом
+            const targetY = pongBall.y - pongBot.height / 2;
+            const diff = targetY - pongBot.y;
+            pongBot.y += Math.sign(diff) * Math.min(Math.abs(diff), pongSpeedLimit);
+
+            // Коллизия с ракеткой игрока
+            if (pongBall.x - pongBall.radius < pongPlayer.width) {
+                if (pongBall.y > pongPlayer.y && pongBall.y < pongPlayer.y + pongPlayer.height) {
+                    pongBall.vx = -pongBall.vx * 1.05;
+                    pongBall.vy += (pongBall.y - (pongPlayer.y + pongPlayer.height / 2)) * 0.15;
+                } else if (pongBall.x < 0) {
+                    pongBot.score++;
+                    resetPongRound();
+                }
+            }
+
+            // Коллизия с ракеткой бота
+            if (pongBall.x + pongBall.radius > pongCanvas.width - pongBot.width) {
+                if (pongBall.y > pongBot.y && pongBall.y < pongBot.y + pongBot.height) {
+                    pongBall.vx = -pongBall.vx * 1.05;
+                    pongBall.vy += (pongBall.y - (pongBot.y + pongBot.height / 2)) * 0.15;
+                } else if (pongBall.x > pongCanvas.width) {
+                    pongPlayer.score++;
+                    resetPongRound();
+                }
+            }
+
+            // Отрисовка
+            pongCtx.fillStyle = 'var(--accent-color)';
+            pongCtx.beginPath();
+            pongCtx.arc(pongBall.x, pongBall.y, pongBall.radius, 0, Math.PI * 2);
+            pongCtx.fill();
+
+            pongCtx.fillStyle = '#fff';
+            pongCtx.fillRect(0, pongPlayer.y, pongPlayer.width, pongPlayer.height);
+            pongCtx.fillRect(pongCanvas.width - pongBot.width, pongBot.y, pongBot.width, pongBot.height);
+        }
+
+        function resetPongRound() {
+            if (pongPlayer.score > pongHiScore) {
+                pongHiScore = pongPlayer.score;
+                localStorage.setItem('blaze_pong_hi', pongHiScore.toString());
+            }
+
+            pongBall.x = pongCanvas.width / 2;
+            pongBall.y = pongCanvas.height / 2;
+            pongBall.vx = Math.random() > 0.5 ? 4 : -4;
+            pongBall.vy = Math.random() > 0.5 ? 3 : -3;
+            document.getElementById('pong-score-board').innerText = `Вы: ${pongPlayer.score} | Бот: ${pongBot.score} | Рекорд: ${pongHiScore}`;
+
+            if (pongPlayer.score >= 5 || pongBot.score >= 5) {
+                clearInterval(pongInterval);
+                document.getElementById('pong-overlay').style.display = 'flex';
+            }
+        }
+
+        function stopPingPong() {
+            clearInterval(pongInterval);
+        }
+
+        // --- ИГРА 3: BLOCK BLAST (ПОЛНОСТЬЮ ИСПРАВЛЕННАЯ СЕТКА) ---
+        let bbBoard = [];
+        let bbScore = 0;
+        let bbShapes = [];
+        let selectedShapeIndex = null;
+
+        const SHAPES_PRESETS = [
+            [[1, 1], [1, 1]], // Квадрат 2x2
+            [[1], [1], [1]], // Линия вертикальная 3x1
+            [[1, 1, 1]],     // Горизонтальная линия 1x3
+            [[1, 0], [1, 1]], // Г-образный блок
+            [[1]]            // Точка 1x1
+        ];
+
+        function initBlockBlast() {
+            resetBlockBlast();
+        }
+
+        function resetBlockBlast() {
+            bbBoard = [];
+            for (let i = 0; i < 8; i++) {
+                bbBoard.push([0,0,0,0,0,0,0,0]);
+            }
+            bbScore = 0;
+            bbShapes = [];
+            selectedShapeIndex = null;
+            document.getElementById('bb-score-val').innerText = `Очки: ${bbScore}`;
+            generateNewShapes();
+            renderBBBoard();
+        }
+
+        function renderBBBoard() {
+            const grid = document.getElementById('bb-board-grid');
+            grid.innerHTML = '';
+            // ИСПРАВЛЕНО: Безопасные циклы, исключающие зависание браузера!
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = `bb-cell ${bbBoard[r][c] ? 'filled' : ''}`;
+                    cell.onclick = () => placeSelectedShape(r, c);
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function generateNewShapes() {
+            bbShapes = [];
+            for (let i = 0; i < 3; i++) {
+                const rand = SHAPES_PRESETS[Math.floor(Math.random() * SHAPES_PRESETS.length)];
+                bbShapes.push(rand);
+            }
+            renderBBShapes();
+        }
+
+        function renderBBShapes() {
+            const container = document.getElementById('bb-shapes-list');
+            container.innerHTML = '';
+            
+            bbShapes.forEach((shape, index) => {
+                if (!shape) return;
+                const preview = document.createElement('div');
+                preview.className = `bb-shape-preview ${selectedShapeIndex === index ? 'selected' : ''}`;
+                
+                const rows = shape.length;
+                const cols = shape[0].length;
+                preview.style.gridTemplateRows = `repeat(${rows}, 14px)`;
+                preview.style.gridTemplateColumns = `repeat(${cols}, 14px)`;
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cell = document.createElement('div');
+                        cell.style.width = '12px';
+                        cell.style.height = '12px';
+                        cell.style.background = shape[r][c] ? 'var(--accent-color)' : 'transparent';
+                        cell.style.borderRadius = '3px';
+                        preview.appendChild(cell);
+                    }
+                }
+
+                preview.onclick = () => {
+                    selectedShapeIndex = index;
+                    renderBBShapes();
+                };
+                container.appendChild(preview);
+            });
+        }
+
+        function placeSelectedShape(row, col) {
+            if (selectedShapeIndex === null) return;
+            const shape = bbShapes[selectedShapeIndex];
+            if (!shape) return;
+
+            const rows = shape.length;
+            const cols = shape[0].length;
+
+            if (row + rows > 8 || col + cols > 8) return;
+
+            // Проверка наложения
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (shape[r][c] && bbBoard[row + r][col + c]) return;
+                }
+            }
+
+            // Установка блоков
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (shape[r][c]) bbBoard[row + r][col + c] = 1;
+                }
+            }
+
+            bbScore += rows * cols * 5;
+            bbShapes[selectedShapeIndex] = null;
+            selectedShapeIndex = null;
+
+            checkBBLines();
+            renderBBBoard();
+
+            if (bbShapes.every(s => s === null)) {
+                generateNewShapes();
+            } else {
+                renderBBShapes();
+            }
+
+            document.getElementById('bb-score-val').innerText = `Очки: ${bbScore}`;
+        }
+
+        function checkBBLines() {
+            let rowsToBlast = [];
+            let colsToBlast = [];
+
+            // Проверка рядов
+            for (let r = 0; r < 8; r++) {
+                if (bbBoard[r].every(cell => cell === 1)) rowsToBlast.push(r);
+            }
+
+            // Проверка колонок
+            for (let c = 0; c < 8; c++) {
+                let colFull = true;
+                for (let r = 0; r < 8; r++) {
+                    if (bbBoard[r][c] === 0) colFull = false;
+                }
+                if (colFull) colsToBlast.push(c);
+            }
+
+            rowsToBlast.forEach(r => {
+                for (let c = 0; c < 8; c++) bbBoard[r][c] = 0;
+            });
+
+            colsToBlast.forEach(c => {
+                for (let r = 0; r < 8; r++) bbBoard[r][c] = 0;
+            });
+
+            if (rowsToBlast.length > 0 || colsToBlast.length > 0) {
+                bbScore += (rowsToBlast.length + colsToBlast.length) * 100;
+            }
+        }
+
+        function stopBlockBlast() {}
+
+        // --- ИГРА 4: CYBER CLICKER ---
+        let clickBalance = 0, clickPower = 1, autoclickersCount = 0;
+        function clickCore(e) {
+            clickBalance += clickPower;
+            updateClickerUI();
+
+            // Создаем всплывающий текст +1
+            const plus = document.createElement('span');
+            plus.innerText = `+${clickPower}`;
+            plus.style.position = 'absolute';
+            plus.style.left = e.clientX + 'px';
+            plus.style.top = e.clientY + 'px';
+            plus.style.color = 'var(--accent-color)';
+            plus.style.fontWeight = 'bold';
+            plus.style.pointerEvents = 'none';
+            plus.style.transition = 'all 0.8s ease';
+            document.body.appendChild(plus);
+
+            setTimeout(() => {
+                plus.style.transform = 'translateY(-50px) scale(1.5)';
+                plus.style.opacity = '0';
+                setTimeout(() => plus.remove(), 800);
+            }, 10);
+        }
+
+        function buyClickerUpgrade(type) {
+            if (type === 'gpu') {
+                const cost = 15 + clickPower * 5;
+                if (clickBalance >= cost) {
+                    clickBalance -= cost;
+                    clickPower++;
+                }
+            } else if (type === 'bot') {
+                const cost = 100 + autoclickersCount * 50;
+                if (clickBalance >= cost) {
+                    clickBalance -= cost;
+                    autoclickersCount++;
+                }
+            }
+            updateClickerUI();
+        }
+
+        function updateClickerUI() {
+            document.getElementById('clicker-bal').innerText = `${clickBalance} BTC`;
+            document.getElementById('gpu-cost').innerText = `${15 + clickPower * 5} BTC`;
+            document.getElementById('bot-cost').innerText = `${100 + autoclickersCount * 50} BTC`;
+        }
+
+        setInterval(() => {
+            if (autoclickersCount > 0) {
+                clickBalance += autoclickersCount * 2;
+                updateClickerUI();
+            }
+        }, 1000);
+
+        // --- ИГРА 5: САПЕР (Minesweeper) ---
+        let mGrid = [], mSize = 9, mMines = 10;
+        function initMinesGame() {
+            const gridEl = document.getElementById('mines-grid-el');
+            gridEl.innerHTML = '';
+            gridEl.style.gridTemplateColumns = `repeat(${mSize}, 30px)`;
+            mGrid = [];
+
+            // Пустая сетка
+            for (let r = 0; r < mSize; r++) {
+                mGrid.push([]);
+                for (let c = 0; c < mSize; c++) {
+                    mGrid[r].push({ r, c, mine: false, count: 0, revealed: false });
+                    const cell = document.createElement('div');
+                    cell.className = 'mines-cell';
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    cell.onclick = (e) => revealMinesCell(r, c);
+                    gridEl.appendChild(cell);
+                }
+            }
+
+            // Расстановка мин
+            let placed = 0;
+            while (placed < mMines) {
+                const rr = Math.floor(Math.random() * mSize);
+                const rc = Math.floor(Math.random() * mSize);
+                if (!mGrid[rr][rc].mine) {
+                    mGrid[rr][rc].mine = true;
+                    placed++;
+                }
+            }
+
+            // Вычисление смежных чисел
+            for (let r = 0; r < mSize; r++) {
+                for (let c = 0; c < mSize; c++) {
+                    if (mGrid[r][c].mine) continue;
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            const nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < mSize && nc >= 0 && nc < mSize && mGrid[nr][nc].mine) {
+                                count++;
+                            }
+                        }
+                    }
+                    mGrid[r][c].count = count;
+                }
+            }
+        }
+
+        function revealMinesCell(r, c) {
+            const cell = mGrid[r][c];
+            if (cell.revealed) return;
+            cell.revealed = true;
+
+            const gridEl = document.getElementById('mines-grid-el');
+            const el = gridEl.children[r * mSize + c];
+            el.classList.add('revealed');
+
+            if (cell.mine) {
+                el.classList.add('mine');
+                el.innerHTML = '<i class="fa-solid fa-bomb"></i>';
+                showBlazeDialog('Сапер', 'Взрыв! Вы проиграли.', false, null, () => initMinesGame());
+            } else {
+                if (cell.count > 0) {
+                    el.innerText = cell.count;
+                } else {
+                    // Раскрытие пустых ячеек
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            const nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < mSize && nc >= 0 && nc < mSize) {
+                                revealMinesCell(nr, nc);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- PAINT (РИСОВАЛЬЩИК) ---
+        let canvas, ctx, painting = false;
+        function setupCanvasPaint() {
+            canvas = document.getElementById('paint-canvas-el');
+            ctx = canvas.getContext('2d');
+            canvas.width = 660;
+            canvas.height = 370;
+
+            canvas.addEventListener('mousedown', startPainting);
+            canvas.addEventListener('mouseup', stopPainting);
+            canvas.addEventListener('mousemove', draw);
+        }
+
+        function startPainting(e) { painting = true; draw(e); }
+        function stopPainting() { painting = false; ctx.beginPath(); }
+
+        function draw(e) {
+            if (!painting) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineWidth = document.getElementById('paint-size').value;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = document.getElementById('paint-color').value;
+
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+        function saveCanvasToFS() {
+            const dataURL = canvas.toDataURL();
+            showBlazeDialog('Сохранить рисунок', 'Имя файла:', true, 'рисунок.png', (name) => {
+                if (name && typeof name === 'string') {
+                    virtualFS.push({
+                        id: 'v_' + Date.now(),
+                        name: name.endsWith('.png') ? name : name + '.png',
+                        type: 'image/png',
+                        content: dataURL,
+                        path: 'Disk X:/Desktop/'
+                    });
+                    saveSystemState();
+                    renderExplorerFiles();
+                    renderDesktopIcons();
+                }
+            });
+        }
+
+        // --- КАЛЬКУЛЯТОР ---
+        let calcVal = '0';
+        function pressCalc(btn) {
+            const screen = document.getElementById('calc-screen');
+            if (btn === 'C') {
+                calcVal = '0';
+            } else if (btn === '=') {
+                try { calcVal = eval(calcVal).toString(); } catch { calcVal = 'Ошибка'; }
+            } else {
+                if (calcVal === '0') calcVal = btn;
+                else calcVal += btn;
+            }
+            screen.innerText = calcVal;
+        }
+
+        // --- ТЕРМИНАЛ (НОВЫЕ ИНТЕРАКТИВНЫЕ КОМАНДЫ) ---
+        function handleTerminalCommand(e) {
+            if (e.key === 'Enter') {
+                const input = document.getElementById('terminal-shell-input');
+                const log = document.getElementById('terminal-log');
+                const cmdText = input.value.trim();
+                const parts = cmdText.split(' ');
+                const cmd = parts[0].toLowerCase();
+                let out = '';
+
+                if (cmd === 'help') {
+                    out = `Доступные команды:<br>
+                           • <strong>help</strong> - список команд<br>
+                           • <strong>clear</strong> - очистить консоль<br>
+                           • <strong>about</strong> - о BlazeOS<br>
+                           • <strong>neofetch</strong> - показать параметры системы<br>
+                           • <strong>ls</strong> - показать файлы в текущей папке<br>
+                           • <strong>cat [файл.txt]</strong> - прочитать текстовый файл<br>
+                           • <strong>matrix</strong> - неоновое шоу`;
+                } else if (cmd === 'clear') {
+                    log.innerHTML = '';
+                    input.value = '';
+                    stopMatrixRain();
+                    return;
+                } else if (cmd === 'about') {
+                    out = `BlazeOS v1.1. CEO / Creator: b1azer0d.`;
+                } else if (cmd === 'neofetch') {
+                    out = `<pre style="color:var(--accent-color);">
+ /\\_/\\     BlazeOS v1.1 (10.06.2026)
+( o.o )    -------------------------
+ > ^ <     CEO: b1azer0d
+           Окружение: Web Browser Glass-UI
+           Оболочка: BlazeShell
+           Разрешение экрана: ${window.innerWidth}x${window.innerHeight}
+                    </pre>`;
+                } else if (cmd === 'ls') {
+                    const files = virtualFS.filter(f => f.path === currentExplorerPath);
+                    if (files.length === 0) out = 'Папка пуста.';
+                    else out = files.map(f => `${f.type === 'directory' ? '[DIR] ' : ''}${f.name}`).join('<br>');
+                } else if (cmd === 'cat') {
+                    const filename = parts[1];
+                    const file = virtualFS.find(f => f.name.toLowerCase() === filename?.toLowerCase() && f.path === currentExplorerPath);
+                    if (file) {
+                        out = file.content || '(пустой файл)';
+                    } else {
+                        out = `Файл "${filename || ''}" не найден.`;
+                    }
+                } else if (cmd === 'matrix') {
+                    startMatrixRain();
+                    out = 'Инициализация Матрицы... Введите "clear" для остановки.';
+                } else if (cmd !== '') {
+                    out = `Команда "${cmd}" не найдена. Наберите "help" для справки.`;
+                }
+
+                log.innerHTML += `<div>shell:~$ ${cmdText}</div>`;
+                if (out) log.innerHTML += `<div style="color:#fff; margin:5px 0;">${out}</div>`;
+                input.value = '';
+                log.scrollTop = log.scrollHeight;
+            }
+        }
+
+        let matrixInterval;
+        function startMatrixRain() {
+            const mCanvas = document.getElementById('matrix-canvas');
+            const mCtx = mCanvas.getContext('2d');
+            mCanvas.style.display = 'block';
+            mCanvas.width = mCanvas.parentElement.offsetWidth;
+            mCanvas.height = mCanvas.parentElement.offsetHeight;
+
+            const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+            const fontSize = 14;
+            const columns = mCanvas.width / fontSize;
+            const drops = Array(Math.floor(columns)).fill(1);
+
+            const drawMatrix = () => {
+                mCtx.fillStyle = 'rgba(2, 2, 5, 0.06)';
+                mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+                mCtx.fillStyle = 'var(--accent-color)';
+                mCtx.font = fontSize + 'px monospace';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const txt = alphabet[Math.floor(Math.random() * alphabet.length)];
+                    mCtx.fillText(txt, i * fontSize, drops[i] * fontSize);
+
+                    if (drops[i] * fontSize > mCanvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            };
+            clearInterval(matrixInterval);
+            matrixInterval = setInterval(drawMatrix, 33);
+        }
+
+        function stopMatrixRain() {
+            clearInterval(matrixInterval);
+            document.getElementById('matrix-canvas').style.display = 'none';
+        }
+
+        // --- ВСПЛЫВАЮЩИЕ ИНТЕРАКТИВНЫЕ НАСТРОЙКИ (ТАСКБАР) ---
+        function toggleQuickSettings(e) {
+            e.stopPropagation();
+            const pop = document.getElementById('quick-settings-popup');
+            pop.style.display = (pop.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function toggleStartMenu(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('start-menu');
+            menu.style.display = (menu.style.display === 'grid') ? 'none' : 'grid';
+        }
+
+        function updateSystemVolume(val) {
+            if (activeMedia) activeMedia.volume = val / 100;
+        }
+
+        function updateSystemBrightness(val) {
+            document.getElementById('desktop-bg').style.filter = `brightness(${val / 100})`;
+        }
+
+        function updateTime() {
+            const clock = document.getElementById('taskbar-clock');
+            const lTime = document.getElementById('lock-time');
+            const lDate = document.getElementById('lock-date');
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = now.toLocaleDateString('ru-RU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            if (clock) clock.innerText = timeStr;
+            if (lTime) lTime.innerText = timeStr;
+            if (lDate) lDate.innerText = dateStr;
+        }
+
+        function updateWallpaper(url) {
+            const bg = document.getElementById('desktop-bg');
+            if (url) {
+                bg.style.backgroundImage = `url('${url}')`;
+                localStorage.setItem('blaze_bg_v1.1', url);
+            } else {
+                bg.style.backgroundImage = 'none';
+                localStorage.removeItem('blaze_bg_v1.1');
+            }
+        }
+
+        function updateAccentColor(hex) {
+            document.documentElement.style.setProperty('--accent-color', hex);
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            document.documentElement.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.4)`);
+            localStorage.setItem('blaze_accent_v1.1', hex);
+        }
+
+        function updateTaskbarPosition(pos) {
+            const bar = document.getElementById('taskbar');
+            bar.className = 'taskbar taskbar-' + pos;
+            localStorage.setItem('blaze_taskbar_pos_v1.1', pos);
+        }
+
+        function lockSystem() {
+            document.getElementById('lock-screen').classList.remove('unlocked');
+            closeAllPopups();
+        }
+
+        function unlockSystem() {
+            document.getElementById('lock-screen').classList.add('unlocked');
+        }
+
+        function updateTaskbarIcons() {
+            const tray = document.getElementById('taskbar-apps');
+            tray.innerHTML = '';
+
+            const configs = {
+                'win-explorer': { icon: 'fa-hard-drive', color: 'fc-yellow', name: 'Проводник' },
+                'win-notepad': { icon: 'fa-file-signature', color: 'fc-cyan', name: 'Блокнот' },
+                'win-paint': { icon: 'fa-palette', color: 'fc-pink', name: 'Рисование' },
+                'win-calc': { icon: 'fa-calculator', color: 'fc-green', name: 'Калькулятор' },
+                'win-terminal': { icon: 'fa-terminal', color: 'fc-orange', name: 'Терминал' },
+                'win-player': { icon: 'fa-photo-film', color: 'fc-teal', name: 'Плеер' },
+                'win-market': { icon: 'fa-bag-shopping', color: 'fc-purple', name: 'Market' },
+                'win-settings': { icon: 'fa-sliders', color: 'fc-blue', name: 'Параметры' },
+                'win-game-flappy': { icon: 'fa-crow', color: 'fc-orange', name: 'Flappy Bird' },
+                'win-game-pong': { icon: 'fa-table-tennis-paddle-ball', color: 'fc-green', name: 'Ping Pong' },
+                'win-game-blocks': { icon: 'fa-cubes', color: 'fc-pink', name: 'Block Blast' },
+                'win-game-clicker': { icon: 'fa-laptop-code', color: 'fc-cyan', name: 'Cyber Clicker' },
+                'win-game-mines': { icon: 'fa-bomb', color: 'fc-purple', name: 'Minesweeper' }
+            };
+
+            document.querySelectorAll('.window').forEach(win => {
+                if (win.style.display === 'flex') {
+                    const id = win.id;
+                    const cfg = configs[id];
+                    if (cfg) {
+                        const icon = document.createElement('div');
+                        icon.className = `task-icon ${win.classList.contains('active') ? 'active' : ''}`;
+                        icon.innerHTML = `<i class="fa-solid ${cfg.icon} ${cfg.color}"></i>`;
+                        icon.title = cfg.name;
+                        icon.onclick = () => {
+                            if (win.classList.contains('active')) {
+                                minimizeWindow(id);
+                                win.classList.remove('active');
+                            } else {
+                                win.style.display = 'flex';
+                                focusWindow(id);
+                            }
+                            updateTaskbarIcons();
+                        };
+                        tray.appendChild(icon);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
